@@ -1,0 +1,1 @@
+Primeira versão pública em código aberto: praia e guarda-vidas, mapa com GPS e satélite, comércio local, câmeras ao vivo, ônibus, vagas e alertas de Itapoá/SC.
