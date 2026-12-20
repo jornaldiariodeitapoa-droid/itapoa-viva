@@ -1,0 +1,1 @@
+App nativo, sem WebView: tempo, notícias, câmeras, balneabilidade, vagas e emergências.

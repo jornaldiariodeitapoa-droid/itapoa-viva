@@ -1,0 +1,1 @@
+Native app, no WebView: weather, news, cameras, bathing water quality, jobs and emergencies.
