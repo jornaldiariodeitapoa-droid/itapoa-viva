@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Itapoá Viva — praia, mapa, comércio e serviços de Itapoá/SC</title>
+<title>Itapoá Viva 3.2 — tempo, notícias, câmeras, vagas e serviços de Itapoá/SC</title>
 <meta name="description" content="Aplicativo da cidade de Itapoá/SC: praia e guarda-vidas, mapa com GPS e satélite, comércio local, câmeras ao vivo, horários de ônibus, vagas de emprego e alertas.">
 <meta name="theme-color" content="#065a60">
 <link rel="manifest" href="data:application/octet-stream;base64,eyJuYW1lIjoiSXRhcG/DoSBWaXZhIiwic2hvcnRfbmFtZSI6Ikl0YXBvw6EgVml2YSIsImRlc2NyaXB0aW9uIjoiUHJhaWEsIG1hcGEgY29tIEdQUyBlIHNhdMOpbGl0ZSwgY29tw6lyY2lvIGxvY2FsLCBjw6JtZXJhcywgw7RuaWJ1cywgZW1wcmVnb3MgZSBhbGVydGFzIGRlIEl0YXBvw6EvU0MuIiwibGFuZyI6InB0LUJSIiwiaWQiOiIuLi8iLCJzdGFydF91cmwiOiIuLi8iLCJzY29wZSI6Ii4uLyIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwib3JpZW50YXRpb24iOiJwb3J0cmFpdCIsImJhY2tncm91bmRfY29sb3IiOiIjZWVmNmY1IiwidGhlbWVfY29sb3IiOiIjMDY1YTYwIiwiaWNvbnMiOlt7InNyYyI6Imljb24tMTkyLnBuZyIsInNpemVzIjoiMTkyeDE5MiIsInR5cGUiOiJpbWFnZS9wbmciLCJwdXJwb3NlIjoiYW55In0seyJzcmMiOiJpY29uLTUxMi5wbmciLCJzaXplcyI6IjUxMng1MTIiLCJ0eXBlIjoiaW1hZ2UvcG5nIiwicHVycG9zZSI6ImFueSJ9LHsic3JjIjoiaWNvbi01MTIucG5nIiwic2l6ZXMiOiI1MTJ4NTEyIiwidHlwZSI6ImltYWdlL3BuZyIsInB1cnBvc2UiOiJtYXNrYWJsZSJ9XX0K">
@@ -1069,6 +1069,39 @@ function render(){$("#app").innerHTML=tabAgora()+tabPraia()+tabMapa()+tabCameras
   if(i>=0)focusPlace(i);else $("#gpsStatus").textContent="Não achei “"+ms.value+"” no guia.";});
  go(tab);}
 render();
+</script>
+
+<style id="v32-style">
+#v32{margin:14px;padding:16px;border-radius:22px;background:linear-gradient(135deg,#063b4d,#087f8c);color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.18);font-family:system-ui,sans-serif}
+#v32 h2{margin:0 0 4px;font-size:24px}#v32 p{margin:4px 0 12px;opacity:.92}
+#v32 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#v32 a,#v32 button{display:block;padding:13px;border-radius:16px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.25);font-weight:700;text-align:left;font-size:15px}
+#v32 small{display:block;font-weight:400;opacity:.9;margin-top:3px}
+#v32tempo{font-size:18px;font-weight:800;margin:10px 0}
+.tabbar{backdrop-filter:blur(14px)} .hero{border-radius:0 0 26px 26px;overflow:hidden}
+</style>
+<script id="v32-script">
+(function(){
+ function add(){
+  var tab=document.getElementById('tab-agora'); if(!tab||document.getElementById('v32'))return;
+  var d=document.createElement('section'); d.id='v32';
+  d.innerHTML='<h2>Itapoá Viva 3.2</h2><p>Tempo, notícias, câmeras, praia e serviços num só lugar.</p><div id="v32tempo">Buscando tempo atual de Itapoá…</div><div class="grid">'
+  +'<a href="https://www.diariodeitapoa.com.br/">📰 Notícias<small>Diário de Itapoá</small></a>'
+  +'<a href="https://www.diariodeitapoa.com.br/pg/cameras-ao-vivo-de-itapoa.html">🎥 Câmeras ao vivo<small>Praia, orla e Porto</small></a>'
+  +'<a href="https://balneabilidade.ima.sc.gov.br/">🌊 Balneabilidade<small>Relatório oficial do IMA</small></a>'
+  +'<button type="button" id="v32vagas">💼 Vagas<small>Balcão de empregos</small></button>'
+  +'<a href="tel:193">🚒 Bombeiros 193<small>Emergência</small></a>'
+  +'<a href="tel:190">🚓 Polícia 190<small>Emergência</small></a>'
+  +'<a href="tel:199">⚠️ Defesa Civil 199<small>Alertas e ocorrências</small></a>'
+  +'<a href="https://www.instagram.com/diariodeitapoa/">📷 Instagram<small>@diariodeitapoa</small></a></div>';
+  tab.insertBefore(d,tab.children[1]||null);
+  var b=document.getElementById('v32vagas'); if(b)b.onclick=function(){var t=document.querySelector('[data-tab="vagas"]'); if(t)t.click();};
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=-26.12&longitude=-48.61&current=temperature_2m,relative_humidity_2m,apparent_temperature,wind_speed_10m&timezone=America%2FSao_Paulo')
+   .then(function(r){return r.json()}).then(function(j){var c=j.current;document.getElementById('v32tempo').textContent='🌤️ '+Math.round(c.temperature_2m)+'°C em Itapoá • sensação '+Math.round(c.apparent_temperature)+'°C • umidade '+c.relative_humidity_2m+'% • vento '+Math.round(c.wind_speed_10m)+' km/h';})
+   .catch(function(){document.getElementById('v32tempo').textContent='Tempo indisponível sem internet.';});
+ }
+ new MutationObserver(add).observe(document.documentElement,{childList:true,subtree:true}); document.addEventListener('DOMContentLoaded',add); setTimeout(add,500);
+})();
 </script>
 </body>
 </html>
