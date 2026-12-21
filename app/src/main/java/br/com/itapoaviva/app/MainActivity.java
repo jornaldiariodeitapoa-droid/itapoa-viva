@@ -1,4 +1,3 @@
-
 package br.com.itapoaviva.app;
 import android.Manifest;
 import android.app.Activity;
@@ -19,67 +18,162 @@ import java.util.concurrent.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
-    private LinearLayout root; private TextView weather, news, status;
-    private final ExecutorService ex = Executors.newFixedThreadPool(2);
+    private LinearLayout root, newsBox; private TextView weather, status;
+    private final ExecutorService ex = Executors.newFixedThreadPool(3);
     private SharedPreferences prefs;
+    static final int AZUL=Color.rgb(4,71,94), VERDE=Color.rgb(0,150,136), AREIA=Color.rgb(255,248,225);
 
     protected void onCreate(Bundle b){ super.onCreate(b); prefs=getSharedPreferences("cache",MODE_PRIVATE);
         ScrollView sv=new ScrollView(this); root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18),dp(22),dp(18),dp(28)); root.setBackgroundColor(Color.rgb(232,244,248)); sv.addView(root); setContentView(sv);
-        title("Itapoá Viva"); sub("Praia, tempo, notícias e serviços de Itapoá/SC — app nativo");
-        weather=card("Tempo em Itapoá\nCarregando…"); loadWeather();
-        button("Atualizar tempo",v->loadWeather());
-        section("Notícias do Diário de Itapoá"); news=card("Carregando notícias…"); loadNews();
-        button("Abrir diariodeitapoa.com.br",v->open("https://www.diariodeitapoa.com.br/"));
-        section("Cidade e praia");
-        button("Câmeras ao vivo",v->open("https://www.diariodeitapoa.com.br/pg/cameras-ao-vivo-de-itapoa.html"));
-        button("Balneabilidade das praias (IMA)",v->open("https://balneabilidade.ima.sc.gov.br/"));
-        button("Vagas de emprego",v->open("https://www.diariodeitapoa.com.br/"));
-        button("Instagram @diariodeitapoa",v->open("https://www.instagram.com/diariodeitapoa/"));
-        section("Minha localização"); status=card("Toque para ver suas coordenadas em Itapoá e região.");
-        button("Mostrar minha localização (GPS)",v->location());
-        section("Emergências");
-        button("Bombeiros — 193",v->call("193")); button("Polícia Militar — 190",v->call("190")); button("Defesa Civil — 199",v->call("199"));
-        sub("Informação com responsabilidade e compromisso com a nossa cidade!");
+        root.setPadding(dp(16),dp(16),dp(16),dp(28)); root.setBackgroundColor(Color.rgb(232,244,248)); sv.addView(root); setContentView(sv);
+        sv.setOnApplyWindowInsetsListener((v,in)->{root.setPadding(dp(16),dp(16)+in.getSystemWindowInsetTop(),dp(16),dp(28)+in.getSystemWindowInsetBottom()); return in;});
+
+        // HERO com foto real da praia de Itapoá (vôlei de praia / Farol do Pontal)
+        FrameLayout hero=new FrameLayout(this);
+        ImageView banner=new ImageView(this); banner.setImageResource(R.drawable.banner_praia);
+        banner.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        hero.addView(banner,new FrameLayout.LayoutParams(-1,dp(230)));
+        LinearLayout ht=new LinearLayout(this); ht.setOrientation(LinearLayout.VERTICAL);
+        ht.setPadding(dp(18),dp(14),dp(18),dp(14));
+        GradientDrawable shade=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{Color.TRANSPARENT,Color.argb(200,2,40,55)}); ht.setBackground(shade);
+        TextView t1=new TextView(this); t1.setText("🌊 Itapoá Viva"); t1.setTextSize(36);
+        t1.setTypeface(null,Typeface.BOLD); t1.setTextColor(Color.WHITE);
+        t1.setShadowLayer(6,0,2,Color.BLACK); ht.addView(t1);
+        TextView t2=new TextView(this); t2.setText("Praia, tempo, notícias e serviços de Itapoá/SC");
+        t2.setTextSize(16); t2.setTextColor(Color.WHITE); t2.setShadowLayer(4,0,1,Color.BLACK); ht.addView(t2);
+        FrameLayout.LayoutParams hlp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM); hero.addView(ht,hlp);
+        LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,dp(230)); heroLp.bottomMargin=dp(14);
+        root.addView(hero,heroLp);
+        caption("Foto: vôlei de praia em Itapoá, Farol do Pontal — Porto Itapoá/Projeto Ampliar");
+
+        weather=card("☀️ Tempo em Itapoá\nCarregando…"); loadWeather();
+        button("🔄 Atualizar tempo",VERDE,v->loadWeather());
+
+        section("💧 Balneabilidade das praias de Itapoá");
+        photoCard(R.drawable.guardavidas,"Praias de Itapoá: 5 pontos próprios e 1 impróprio",
+            "IMA, coleta 15/12/2026, relatório 14 a 18/12: Praia de Itapoá pontos 01 a 04 e Pontal Norte ponto 06 PRÓPRIOS para banho. Ponto 05, no rio, IMPRÓPRIO. Toque para conferir o mapa oficial atualizado do IMA.",
+            v->open("https://balneabilidade.ima.sc.gov.br/relatorio/downloadPDF/2026-12-18"));
+        button("💧 Relatório IMA — só Itapoá (PDF 18/12)",VERDE,v->open("https://balneabilidade.ima.sc.gov.br/relatorio/downloadPDF/2026-12-18"));
+
+        section("💼 Empregos em Itapoá");
+        card("Vagas abertas agora:\n• Prefeitura/Saúde: médico ESF e fonoaudiólogo — inscrições até 03/01/2027\n• Porto Itapoá: auxiliar de operação portuária, mecânico, técnicos e analistas\n• Comércio e serviços locais no Balcão de Empregos do Diário");
+        button("💼 Médico ESF e fonoaudiólogo — Itapoá",AZUL,v->open("https://centralnoticiasitapoa.com.br/saude-de-itapoa-abre-vagas-para-medico-esf-e-fonoaudiologo/"));
+        button("🏥 Inscrição Prefeitura de Itapoá",VERDE,v->open("https://itapoa.atende.net/cidadao"));
+        button("⚓ Auxiliar Operação Portuária — Porto Itapoá",AZUL,v->open("https://contratadoaki.com.br/sc/itapoa/auxiliar-de-operacao-portuaria-porto-itapoa-itapoa-sc/"));
+        button("💼 Todas as vagas só de Itapoá/SC",AZUL,v->open("https://contratadoaki.com.br/vagas-de-emprego/itapoa-sc/"));
+
+        section("📰 Notícias do Diário de Itapoá");
+        newsBox=new LinearLayout(this); newsBox.setOrientation(LinearLayout.VERTICAL); root.addView(newsBox);
+        TextView loading=cardIn(newsBox,"Carregando notícias com foto…"); loadNews(loading);
+        button("🌐 Abrir diariodeitapoa.com.br",AZUL,v->open("https://www.diariodeitapoa.com.br/"));
+
+        section("🏖️ Cidade e praia");
+        photoCard(R.drawable.guardavidas,"Guarda-vidas e segurança na praia",
+            "Postos de guarda-vidas, balneabilidade e cuidados no mar de Itapoá.",
+            v->open("https://balneabilidade.ima.sc.gov.br/"));
+        button("📷 Câmeras ao vivo de Itapoá",AZUL,v->open("https://www.diariodeitapoa.com.br/pg/cameras-ao-vivo-de-itapoa.html"));
+        photoCard(R.drawable.miradouro,"Miradouro da Barra",
+            "Um dos cartões-postais de Itapoá, decorado para o Natal. Foto: Prefeitura de Itapoá.",
+            v->open("https://www.instagram.com/diariodeitapoa/"));
+        button("📸 Instagram @diariodeitapoa",Color.rgb(193,53,132),v->open("https://www.instagram.com/diariodeitapoa/"));
+
+        section("📍 Minha localização"); status=card("Toque para ver suas coordenadas em Itapoá e região.");
+        button("🧭 Mostrar minha localização (GPS)",VERDE,v->location());
+        section("🚨 Emergências");
+        button("🚒 Bombeiros — 193",Color.rgb(198,40,40),v->call("193"));
+        button("👮 Polícia Militar — 190",Color.rgb(21,101,192),v->call("190"));
+        button("🛟 Defesa Civil — 199",Color.rgb(239,108,0),v->call("199"));
+        sub("Informação com responsabilidade e compromisso com a nossa cidade!  •  Itapoá Viva v4.3");
     }
     int dp(int x){return (int)(x*getResources().getDisplayMetrics().density);}
-    void title(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(34);t.setTypeface(null,Typeface.BOLD);t.setTextColor(Color.rgb(4,71,94));root.addView(t);}
-    void sub(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(16);t.setTextColor(Color.DKGRAY);t.setPadding(0,dp(6),0,dp(14));root.addView(t);}
-    void section(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(22);t.setTypeface(null,Typeface.BOLD);t.setTextColor(Color.rgb(4,71,94));t.setPadding(0,dp(20),0,dp(8));root.addView(t);}
-    TextView card(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(17);t.setTextColor(Color.rgb(20,40,50));t.setPadding(dp(16),dp(14),dp(16),dp(14));
-        GradientDrawable g=new GradientDrawable();g.setColor(Color.WHITE);g.setCornerRadius(dp(16));t.setBackground(g);
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(10);root.addView(t,lp);return t;}
-    void button(String s,View.OnClickListener c){Button btn=new Button(this);btn.setText(s);btn.setAllCaps(false);btn.setTextSize(17);btn.setOnClickListener(c);
+    void caption(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(11);t.setTextColor(Color.GRAY);
+        t.setPadding(dp(2),0,dp(2),dp(10));root.addView(t);}
+    void sub(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(14);t.setTextColor(Color.DKGRAY);
+        t.setPadding(0,dp(14),0,0);root.addView(t);}
+    void section(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(22);t.setTypeface(null,Typeface.BOLD);
+        t.setTextColor(AZUL);t.setPadding(0,dp(20),0,dp(8));root.addView(t);}
+    GradientDrawable round(int color,int r){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(dp(r));return g;}
+    TextView card(String s){return cardIn(root,s);}
+    TextView cardIn(LinearLayout parent,String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(17);
+        t.setTextColor(Color.rgb(20,40,50));t.setPadding(dp(16),dp(14),dp(16),dp(14));t.setBackground(round(Color.WHITE,16));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(10);parent.addView(t,lp);return t;}
+    void button(String s,int color,View.OnClickListener c){Button btn=new Button(this);btn.setText(s);btn.setAllCaps(false);
+        btn.setTextSize(17);btn.setTextColor(Color.WHITE);btn.setTypeface(null,Typeface.BOLD);
+        btn.setBackground(round(color,14));btn.setPadding(dp(12),dp(12),dp(12),dp(12));btn.setOnClickListener(c);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);root.addView(btn,lp);}
+    void photoCard(int res,String title,String desc,View.OnClickListener c){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(round(Color.WHITE,16));box.setPadding(dp(8),dp(8),dp(8),dp(12));box.setOnClickListener(c);
+        ImageView iv=new ImageView(this);iv.setImageResource(res);iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        box.addView(iv,new LinearLayout.LayoutParams(-1,dp(190)));
+        TextView tt=new TextView(this);tt.setText(title);tt.setTextSize(19);tt.setTypeface(null,Typeface.BOLD);
+        tt.setTextColor(AZUL);tt.setPadding(dp(8),dp(10),dp(8),dp(2));box.addView(tt);
+        TextView dd=new TextView(this);dd.setText(desc);dd.setTextSize(15);dd.setTextColor(Color.DKGRAY);
+        dd.setPadding(dp(8),0,dp(8),0);box.addView(dd);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);root.addView(box,lp);}
+    void newsCard(Bitmap bmp,String title,String url){
+        LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(round(Color.WHITE,16));box.setPadding(dp(8),dp(8),dp(8),dp(12));
+        box.setOnClickListener(v->open(url));
+        if(bmp!=null){ImageView iv=new ImageView(this);iv.setImageBitmap(bmp);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            box.addView(iv,new LinearLayout.LayoutParams(-1,dp(200)));}
+        TextView tt=new TextView(this);tt.setText(title);tt.setTextSize(17);tt.setTypeface(null,Typeface.BOLD);
+        tt.setTextColor(Color.rgb(20,40,50));tt.setPadding(dp(8),dp(10),dp(8),dp(2));box.addView(tt);
+        TextView dd=new TextView(this);dd.setText("Toque para ler no Diário de Itapoá →");
+        dd.setTextSize(13);dd.setTextColor(VERDE);dd.setPadding(dp(8),0,dp(8),0);box.addView(dd);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);newsBox.addView(box,lp);}
     void open(String u){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)));}catch(Exception e){toast("Não foi possível abrir o link");}}
     void call(String n){startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n)));}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
-    String fetch(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();c.setConnectTimeout(10000);c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent","ItapoaViva/4.0 Android");BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));
+    String fetch(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();
+        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.3 Android");
+        BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));
         StringBuilder sb=new StringBuilder();String l;while((l=r.readLine())!=null)sb.append(l).append('\n');r.close();return sb.toString();}
+    Bitmap fetchBitmap(String u){try{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();
+        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.3 Android");
+        InputStream in=c.getInputStream();Bitmap bmp=BitmapFactory.decodeStream(in);in.close();return bmp;
+        }catch(Exception e){return null;}}
     void loadWeather(){String cached=prefs.getString("weather",null);if(cached!=null)weather.setText(cached+"\n(cache offline)");
         ex.execute(()->{try{String j=fetch("https://api.open-meteo.com/v1/forecast?latitude=-26.123&longitude=-48.614&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=America%2FSao_Paulo");
             JSONObject cur=new JSONObject(j).getJSONObject("current");
-            String s=String.format(Locale.forLanguageTag("pt-BR"),"Tempo em Itapoá\n%.1f °C  •  sensação %.1f °C\nUmidade %.0f%%  •  vento %.1f km/h",
+            String s=String.format(Locale.forLanguageTag("pt-BR"),"☀️ Tempo em Itapoá\n%.1f °C  •  sensação %.1f °C\nUmidade %.0f%%  •  vento %.1f km/h",
               cur.getDouble("temperature_2m"),cur.getDouble("apparent_temperature"),cur.getDouble("relative_humidity_2m"),cur.getDouble("wind_speed_10m"));
             prefs.edit().putString("weather",s).apply();runOnUiThread(()->weather.setText(s));
-        }catch(Exception e){runOnUiThread(()->{if(cached==null)weather.setText("Tempo em Itapoá\nSem conexão no momento.");});}});}
-    void loadNews(){String cached=prefs.getString("news",null);if(cached!=null)news.setText(cached+"\n(cache offline)");
+        }catch(Exception e){runOnUiThread(()->{if(cached==null)weather.setText("☀️ Tempo em Itapoá\nSem conexão no momento.");});}});}
+    void loadNews(TextView loading){
         ex.execute(()->{try{String h=fetch("https://www.diariodeitapoa.com.br/");
             Matcher m=Pattern.compile("href=[\"']([^\"']*/noticia/\\d+/[^\"']+\\.html)[\"']").matcher(h);
-            LinkedHashSet<String> seen=new LinkedHashSet<>();StringBuilder sb=new StringBuilder();
-            while(m.find()&&seen.size()<8){String u=m.group(1);if(u.startsWith("/"))u="https://www.diariodeitapoa.com.br"+u;if(!seen.add(u))continue;
+            LinkedHashSet<String> seen=new LinkedHashSet<>();List<String[]> items=new ArrayList<>();
+            while(m.find()&&items.size()<6){String u=m.group(1);
+                if(u.startsWith("/"))u="https://www.diariodeitapoa.com.br"+u;
+                if(!seen.add(u))continue;
                 String slug=u.substring(u.lastIndexOf('/')+1).replace(".html","").replace('-',' ');
                 if(slug.length()>0)slug=Character.toUpperCase(slug.charAt(0))+slug.substring(1);
-                sb.append("• ").append(slug).append("\n");}
-            String s=sb.length()>0?sb.toString().trim():"Abra o site para as últimas notícias.";
-            prefs.edit().putString("news",s).apply();runOnUiThread(()->news.setText(s));
-        }catch(Exception e){runOnUiThread(()->{if(cached==null)news.setText("Sem conexão. Abra o site do Diário.");});}});}
+                items.add(new String[]{slug,u});}
+            if(items.isEmpty()){runOnUiThread(()->loading.setText("Abra o site para as últimas notícias."));return;}
+            runOnUiThread(()->newsBox.removeView(loading));
+            for(String[] it:items){
+                Bitmap bmp=null;
+                try{String page=fetch(it[1]);
+                    Matcher og=Pattern.compile("property=[\"']og:image[\"'][^>]*content=[\"']([^\"']+)[\"']").matcher(page);
+                    if(!og.find()){og=Pattern.compile("content=[\"']([^\"']+)[\"'][^>]*property=[\"']og:image[\"']").matcher(page);}
+                    if(og.find()){String img=og.group(1).replace("&amp;","&");
+                        if(img.startsWith("/"))img="https://www.diariodeitapoa.com.br"+img;
+                        bmp=fetchBitmap(img);}
+                }catch(Exception ignored){}
+                final Bitmap fb=bmp;
+                runOnUiThread(()->newsCard(fb,it[0],it[1]));
+            }
+        }catch(Exception e){runOnUiThread(()->loading.setText("Sem conexão. Abra o site do Diário."));}});}
     void location(){if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION},1);return;}
         LocationManager lm=(LocationManager)getSystemService(LOCATION_SERVICE);Location best=null;
-        for(String p:lm.getProviders(true)){try{Location l=lm.getLastKnownLocation(p);if(l!=null&&(best==null||l.getTime()>best.getTime()))best=l;}catch(Exception ignored){}}
-        if(best!=null)status.setText(String.format(Locale.US,"Você está em:\n%.7f, %.7f",best.getLatitude(),best.getLongitude()));
+        for(String p:lm.getProviders(true)){try{Location l=lm.getLastKnownLocation(p);
+            if(l!=null&&(best==null||l.getTime()>best.getTime()))best=l;}catch(Exception ignored){}}
+        if(best!=null)status.setText(String.format(Locale.US,"📍 Você está em:\n%.7f, %.7f",best.getLatitude(),best.getLongitude()));
         else status.setText("Localização ainda não disponível. Ative o GPS e tente de novo.");}
-    public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==1&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)location();}
+    public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);
+        if(r==1&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)location();}
 }
