@@ -28,10 +28,10 @@ public class MainActivity extends Activity {
         root.setPadding(dp(16),dp(16),dp(16),dp(28)); root.setBackgroundColor(Color.rgb(238,248,250)); sv.addView(root); setContentView(sv);
         sv.setOnApplyWindowInsetsListener((v,in)->{root.setPadding(dp(16),dp(16)+in.getSystemWindowInsetTop(),dp(16),dp(28)+in.getSystemWindowInsetBottom()); return in;});
 
-        // HERO com foto real da praia de Itapoá (vôlei de praia / Farol do Pontal)
+        // HERO capa logo grande Diário de Itapoá (v4.6)
         FrameLayout hero=new FrameLayout(this);
-        ImageView banner=new ImageView(this); banner.setImageResource(R.drawable.banner_praia);
-        banner.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ImageView banner=new ImageView(this); byte[] capaBytes=android.util.Base64.decode(CapaLogo.b64(),android.util.Base64.DEFAULT); banner.setImageBitmap(BitmapFactory.decodeByteArray(capaBytes,0,capaBytes.length)); banner.setBackgroundColor(Color.rgb(8,35,76));
+        banner.setScaleType(ImageView.ScaleType.FIT_CENTER);
         hero.addView(banner,new FrameLayout.LayoutParams(-1,dp(280)));
         LinearLayout ht=new LinearLayout(this); ht.setOrientation(LinearLayout.VERTICAL);
         ht.setPadding(dp(18),dp(14),dp(18),dp(14));
@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams hlp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM); hero.addView(ht,hlp);
         LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,dp(280)); heroLp.bottomMargin=dp(14);
         root.addView(hero,heroLp);
-        caption("Foto: vôlei de praia em Itapoá, Farol do Pontal — Porto Itapoá/Projeto Ampliar");
+        caption("Diário de Itapoá — Informação que aproxima");
         HorizontalScrollView navScroll=new HorizontalScrollView(this); navScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout nav=new LinearLayout(this); nav.setOrientation(LinearLayout.HORIZONTAL); navScroll.addView(nav);
         String[][] chips={{"📰 Notícias","https://www.diariodeitapoa.com.br/"},{"💼 Empregos","https://www.diariodeitapoa.com.br/noticia/3793/itapoa/empregos/comece-2027-trabalhando-temos-vagas-de-emprego-em-itapoa-e-regiao.html"},{"🏖️ Praias","https://balneabilidade.ima.sc.gov.br/"},{"📺 TV Diário","https://www.youtube.com/channel/UCVdZ1RyfdBMah6_zABzCg_A"},{"📸 Instagram","https://www.instagram.com/diariodeitapoa/"}};
@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
         button("🚒 Bombeiros — 193",Color.rgb(198,40,40),v->call("193"));
         button("👮 Polícia Militar — 190",Color.rgb(21,101,192),v->call("190"));
         button("🛟 Defesa Civil — 199",Color.rgb(239,108,0),v->call("199"));
-        sub("INFORMAÇÃO QUE APROXIMA  •  Itapoá Viva v4.5 • Diário de Itapoá");
+        sub("INFORMAÇÃO QUE APROXIMA  •  Itapoá Viva v4.6 • Diário de Itapoá");
     }
     int dp(int x){return (int)(x*getResources().getDisplayMetrics().density);}
     void caption(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(11);t.setTextColor(Color.GRAY);
