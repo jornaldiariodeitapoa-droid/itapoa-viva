@@ -6,7 +6,7 @@ Aplicativo Android de código aberto da cidade de Itapoá/SC: praia e guarda-vid
 GPL-3.0-or-later. Veja LICENSE.
 
 ## Build
-App Android nativo, sem WebView, targetSdk 36, versão 4.4.
+App Android nativo, sem WebView, targetSdk 36, versão 4.5.
 
 ## Compilar
 Requer JDK 17 e Android SDK 34. Com Gradle 8.7+:

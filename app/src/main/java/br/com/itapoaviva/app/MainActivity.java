@@ -21,18 +21,18 @@ public class MainActivity extends Activity {
     private LinearLayout root, newsBox; private TextView weather, status;
     private final ExecutorService ex = Executors.newFixedThreadPool(3);
     private SharedPreferences prefs;
-    static final int AZUL=Color.rgb(4,71,94), VERDE=Color.rgb(0,150,136), AREIA=Color.rgb(255,248,225);
+    static final int AZUL=Color.rgb(3,55,84), VERDE=Color.rgb(0,168,150), AREIA=Color.rgb(255,248,225), LARANJA=Color.rgb(255,122,26);
 
     protected void onCreate(Bundle b){ super.onCreate(b); prefs=getSharedPreferences("cache",MODE_PRIVATE);
         ScrollView sv=new ScrollView(this); root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16),dp(16),dp(16),dp(28)); root.setBackgroundColor(Color.rgb(232,244,248)); sv.addView(root); setContentView(sv);
+        root.setPadding(dp(16),dp(16),dp(16),dp(28)); root.setBackgroundColor(Color.rgb(238,248,250)); sv.addView(root); setContentView(sv);
         sv.setOnApplyWindowInsetsListener((v,in)->{root.setPadding(dp(16),dp(16)+in.getSystemWindowInsetTop(),dp(16),dp(28)+in.getSystemWindowInsetBottom()); return in;});
 
         // HERO com foto real da praia de Itapoá (vôlei de praia / Farol do Pontal)
         FrameLayout hero=new FrameLayout(this);
         ImageView banner=new ImageView(this); banner.setImageResource(R.drawable.banner_praia);
         banner.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        hero.addView(banner,new FrameLayout.LayoutParams(-1,dp(230)));
+        hero.addView(banner,new FrameLayout.LayoutParams(-1,dp(280)));
         LinearLayout ht=new LinearLayout(this); ht.setOrientation(LinearLayout.VERTICAL);
         ht.setPadding(dp(18),dp(14),dp(18),dp(14));
         GradientDrawable shade=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
@@ -40,21 +40,26 @@ public class MainActivity extends Activity {
         TextView t1=new TextView(this); t1.setText("🌊 Itapoá Viva"); t1.setTextSize(36);
         t1.setTypeface(null,Typeface.BOLD); t1.setTextColor(Color.WHITE);
         t1.setShadowLayer(6,0,2,Color.BLACK); ht.addView(t1);
-        TextView t2=new TextView(this); t2.setText("Praia, tempo, notícias e serviços de Itapoá/SC");
+        TextView t2=new TextView(this); t2.setText("INFORMAÇÃO QUE APROXIMA\nPraia, notícias, empregos e serviços de Itapoá/SC");
         t2.setTextSize(16); t2.setTextColor(Color.WHITE); t2.setShadowLayer(4,0,1,Color.BLACK); ht.addView(t2);
         FrameLayout.LayoutParams hlp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM); hero.addView(ht,hlp);
-        LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,dp(230)); heroLp.bottomMargin=dp(14);
+        LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,dp(280)); heroLp.bottomMargin=dp(14);
         root.addView(hero,heroLp);
         caption("Foto: vôlei de praia em Itapoá, Farol do Pontal — Porto Itapoá/Projeto Ampliar");
+        HorizontalScrollView navScroll=new HorizontalScrollView(this); navScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout nav=new LinearLayout(this); nav.setOrientation(LinearLayout.HORIZONTAL); navScroll.addView(nav);
+        String[][] chips={{"📰 Notícias","https://www.diariodeitapoa.com.br/"},{"💼 Empregos","https://www.diariodeitapoa.com.br/noticia/3793/itapoa/empregos/comece-2027-trabalhando-temos-vagas-de-emprego-em-itapoa-e-regiao.html"},{"🏖️ Praias","https://balneabilidade.ima.sc.gov.br/"},{"📺 TV Diário","https://www.youtube.com/channel/UCVdZ1RyfdBMah6_zABzCg_A"},{"📸 Instagram","https://www.instagram.com/diariodeitapoa/"}};
+        for(String[] c:chips){Button chip=new Button(this);chip.setText(c[0]);chip.setAllCaps(false);chip.setTextColor(Color.WHITE);chip.setTypeface(null,Typeface.BOLD);chip.setBackground(round(LARANJA,24));chip.setPadding(dp(18),dp(8),dp(18),dp(8));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.rightMargin=dp(8);chip.setOnClickListener(v->open(c[1]));nav.addView(chip,lp);}
+        LinearLayout.LayoutParams nlp=new LinearLayout.LayoutParams(-1,-2);nlp.bottomMargin=dp(14);root.addView(navScroll,nlp);
 
         weather=card("☀️ Tempo em Itapoá\nCarregando…"); loadWeather();
         button("🔄 Atualizar tempo",VERDE,v->loadWeather());
 
         section("💧 Balneabilidade das praias de Itapoá");
-        photoCard(R.drawable.guardavidas,"Praias de Itapoá: 5 pontos próprios e 1 impróprio",
-            "IMA, coleta 15/12/2026, relatório 14 a 18/12: Praia de Itapoá pontos 01 a 04 e Pontal Norte ponto 06 PRÓPRIOS para banho. Ponto 05, no rio, IMPRÓPRIO. Toque para conferir o mapa oficial atualizado do IMA.",
-            v->open("https://balneabilidade.ima.sc.gov.br/relatorio/downloadPDF/2026-12-18"));
-        button("💧 Relatório IMA — só Itapoá (PDF 18/12)",VERDE,v->open("https://balneabilidade.ima.sc.gov.br/relatorio/downloadPDF/2026-12-18"));
+        photoCard(R.drawable.guardavidas,"Balneabilidade Itapoá — coleta 28/12/2026",
+            "IMA, coleta 28/12/2026: IMPRÓPRIOS o ponto 01 (Av. Brasília) e o ponto 05 (rio da Barra do Saí/Av. Dom Henrique II). Pontal Norte próprio para banho. Confira sempre o relatório mais novo do IMA antes de entrar no mar.",
+            v->open("https://balneabilidade.ima.sc.gov.br/"));
+        button("💧 Conferir balneabilidade atual no IMA",VERDE,v->open("https://balneabilidade.ima.sc.gov.br/"));
 
         section("🚒 CBMSC Cidadão — Bombeiros de SC");
         photoCard(R.drawable.guardavidas,"Ocorrências e praias em tempo real no app oficial",
@@ -68,17 +73,19 @@ public class MainActivity extends Activity {
         button("🌐 Página oficial do CBMSC — aplicativos",AZUL,v->open("https://www.cbm.sc.gov.br/index.php/cidadao/aplicativos"));
         card("Sem sinal de telefonia? No app oficial CBMSC Cidadão dá para chamar o 193 pela internet (VoIP), escolhendo o município da ocorrência. Aqui no Itapoá Viva, o botão 193 liga direto pelo telefone.");
 
-        section("💼 Empregos em Itapoá");
-        card("Vagas abertas agora:\n• Prefeitura/Saúde: médico ESF e fonoaudiólogo — inscrições até 03/01/2027\n• Porto Itapoá: auxiliar de operação portuária, mecânico, técnicos e analistas\n• Comércio e serviços locais no Balcão de Empregos do Diário");
-        button("💼 Médico ESF e fonoaudiólogo — Itapoá",AZUL,v->open("https://centralnoticiasitapoa.com.br/saude-de-itapoa-abre-vagas-para-medico-esf-e-fonoaudiologo/"));
-        button("🏥 Inscrição Prefeitura de Itapoá",VERDE,v->open("https://itapoa.atende.net/cidadao"));
-        button("⚓ Auxiliar Operação Portuária — Porto Itapoá",AZUL,v->open("https://contratadoaki.com.br/sc/itapoa/auxiliar-de-operacao-portuaria-porto-itapoa-itapoa-sc/"));
+        section("💼 Empregos — Itapoá e região");
+        card("Comece 2027 trabalhando (atualizado 01/01/2027):\n• Itapoá Saúde: médico ESF R$ 16.757,77 + R$ 700 e fonoaudiólogo R$ 8.152,37 + R$ 700 — inscrições até 03/01/2027, prova 10/01\n• Concurso Prefeitura Itapoá: 120 vagas previstas, banca ISET, inscrições ainda não abertas\n• Porto Itapoá: auxiliar de operação portuária, operador de equipamentos, técnico de refrigeração, analistas de planejamento/frota/fiscal\n• Joinville SINE: entrevista 13/01/2027, 13h–16h, Rua do Príncipe 330, 11º andar — obras, pedreiro, eletricista, soldador e mais\n• São Francisco do Sul: auxiliar de navegação, analista fiscal e técnico de manutenção mecânica\n• Balneário Camboriú: concurso Guarda Municipal, 90 vagas, inscrições 05/01 a 03/02/2027");
+        button("💼 Matéria completa: vagas Itapoá e região",LARANJA,v->open("https://www.diariodeitapoa.com.br/noticia/3793/itapoa/empregos/comece-2027-trabalhando-temos-vagas-de-emprego-em-itapoa-e-regiao.html"));
+        button("🏥 Inscrição Prefeitura de Itapoá (até 03/01)",VERDE,v->open("https://itapoa.atende.net/cidadao"));
+        button("⚓ Vagas Porto Itapoá e região (LinkedIn)",AZUL,v->open("https://www.linkedin.com/jobs/view/auxiliar-de-opera%C3%A7%C3%A3o-portu%C3%A1ria-at-porto-itapoa-4502897794"));
+        button("🛡️ Guarda BC: 90 vagas — matéria e edital",AZUL,v->open("https://www.diariodeitapoa.com.br/noticia/3821/itapoa/empregos/balneario-camboriu-abre-concurso-com-90-vagas-para-a-guarda-municipal.html"));
         button("💼 Todas as vagas só de Itapoá/SC",AZUL,v->open("https://contratadoaki.com.br/vagas-de-emprego/itapoa-sc/"));
 
         section("📰 Notícias do Diário de Itapoá");
         newsBox=new LinearLayout(this); newsBox.setOrientation(LinearLayout.VERTICAL); root.addView(newsBox);
         TextView loading=cardIn(newsBox,"Carregando notícias com foto…"); loadNews(loading);
         button("🌐 Abrir diariodeitapoa.com.br",AZUL,v->open("https://www.diariodeitapoa.com.br/"));
+        button("📺 TV Diário de Itapoá no YouTube",Color.rgb(198,40,40),v->open("https://www.youtube.com/channel/UCVdZ1RyfdBMah6_zABzCg_A"));
 
         section("🏖️ Cidade e praia");
         photoCard(R.drawable.guardavidas,"Guarda-vidas e segurança na praia",
@@ -90,13 +97,16 @@ public class MainActivity extends Activity {
             v->open("https://www.instagram.com/diariodeitapoa/"));
         button("📸 Instagram @diariodeitapoa",Color.rgb(193,53,132),v->open("https://www.instagram.com/diariodeitapoa/"));
 
+        section("📌 Dados úteis de Itapoá");
+        card("• Prefeitura em recesso até 03/01/2027; Câmara até 06/01/2027\n• Show hoje 01/01: Brenno & Matheus, 22h, Beira-Mar III — previsão de chuva à noite, leve capa\n• Fogos com barulho proibidos em Itapoá (Lei 1.525/2026), multa pode dobrar\n• Água: Itapoá Saneamento 0800 643 2750\n• Meio ambiente/denúncias: SEMAI (47) 3443-8847\n• Emergências: Bombeiros 193 • PM 190 • Defesa Civil 199");
+        button("☎️ Ligar Itapoá Saneamento 0800 643 2750",VERDE,v->call("08006432750"));
         section("📍 Minha localização"); status=card("Toque para ver suas coordenadas em Itapoá e região.");
         button("🧭 Mostrar minha localização (GPS)",VERDE,v->location());
         section("🚨 Emergências");
         button("🚒 Bombeiros — 193",Color.rgb(198,40,40),v->call("193"));
         button("👮 Polícia Militar — 190",Color.rgb(21,101,192),v->call("190"));
         button("🛟 Defesa Civil — 199",Color.rgb(239,108,0),v->call("199"));
-        sub("Informação com responsabilidade e compromisso com a nossa cidade!  •  Itapoá Viva v4.4");
+        sub("INFORMAÇÃO QUE APROXIMA  •  Itapoá Viva v4.5 • Diário de Itapoá");
     }
     int dp(int x){return (int)(x*getResources().getDisplayMetrics().density);}
     void caption(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(11);t.setTextColor(Color.GRAY);
@@ -154,11 +164,11 @@ public class MainActivity extends Activity {
     void call(String n){startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n)));}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     String fetch(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();
-        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.4 Android");
+        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.5 Android");
         BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));
         StringBuilder sb=new StringBuilder();String l;while((l=r.readLine())!=null)sb.append(l).append('\n');r.close();return sb.toString();}
     Bitmap fetchBitmap(String u){try{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();
-        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.4 Android");
+        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.5 Android");
         InputStream in=c.getInputStream();Bitmap bmp=BitmapFactory.decodeStream(in);in.close();return bmp;
         }catch(Exception e){return null;}}
     void loadWeather(){String cached=prefs.getString("weather",null);if(cached!=null)weather.setText(cached+"\n(cache offline)");
@@ -170,12 +180,12 @@ public class MainActivity extends Activity {
         }catch(Exception e){runOnUiThread(()->{if(cached==null)weather.setText("☀️ Tempo em Itapoá\nSem conexão no momento.");});}});}
     void loadNews(TextView loading){
         ex.execute(()->{try{String h=fetch("https://www.diariodeitapoa.com.br/");
-            Matcher m=Pattern.compile("href=[\"']([^\"']*/noticia/\\d+/[^\"']+\\.html)[\"']").matcher(h);
+            Matcher m=Pattern.compile("href=[\"\']([^\"\']*/noticia/\\d+[^\"\']*)[\"\']").matcher(h);
             LinkedHashSet<String> seen=new LinkedHashSet<>();List<String[]> items=new ArrayList<>();
             while(m.find()&&items.size()<6){String u=m.group(1);
                 if(u.startsWith("/"))u="https://www.diariodeitapoa.com.br"+u;
                 if(!seen.add(u))continue;
-                String slug=u.substring(u.lastIndexOf('/')+1).replace(".html","").replace('-',' ');
+                String slug=u.substring(u.lastIndexOf('/')+1).replace(".html","").replaceAll("[?#].*","").replace('-',' '); if(slug.matches("\\d+")) slug="Matéria do Diário de Itapoá";
                 if(slug.length()>0)slug=Character.toUpperCase(slug.charAt(0))+slug.substring(1);
                 items.add(new String[]{slug,u});}
             if(items.isEmpty()){runOnUiThread(()->loading.setText("Abra o site para as últimas notícias."));return;}
