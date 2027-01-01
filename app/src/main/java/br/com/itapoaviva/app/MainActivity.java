@@ -56,6 +56,18 @@ public class MainActivity extends Activity {
             v->open("https://balneabilidade.ima.sc.gov.br/relatorio/downloadPDF/2026-12-18"));
         button("💧 Relatório IMA — só Itapoá (PDF 18/12)",VERDE,v->open("https://balneabilidade.ima.sc.gov.br/relatorio/downloadPDF/2026-12-18"));
 
+        section("🚒 CBMSC Cidadão — Bombeiros de SC");
+        photoCard(R.drawable.guardavidas,"Ocorrências e praias em tempo real no app oficial",
+            "O CBMSC Cidadão é o aplicativo oficial do Corpo de Bombeiros Militar de Santa Catarina. Nele você acompanha as ocorrências atendidas em tempo real na cidade escolhida e as condições das praias: bandeiras dos postos de guarda-vidas, águas-vivas, ressaca, balneabilidade e cadeiras anfíbias. Os dados em tempo real ficam no app oficial (não há API pública para exibir aqui dentro); o Itapoá Viva abre o app direto para você. Ao abrir, selecione Itapoá e toque em Ocorrências ou Praias.",
+            v->openCbmsc(""));
+        button("🚨 Emergência 193 — ligar agora",Color.rgb(198,40,40),v->call("193"));
+        button("🔥 Ocorrências em tempo real — CBMSC",Color.rgb(198,40,40),v->openCbmsc("Ocorrências"));
+        button("🏖️ Praias, bandeiras e guarda-vidas — CBMSC",VERDE,v->openCbmsc("Praias"));
+        button("📲 Abrir / baixar CBMSC Cidadão (Android)",AZUL,v->openCbmsc(""));
+        button("🍎 CBMSC Cidadão no iPhone (App Store)",Color.rgb(55,71,79),v->open("https://apps.apple.com/br/app/cbmsc-cidad%C3%A3o/id1590183474"));
+        button("🌐 Página oficial do CBMSC — aplicativos",AZUL,v->open("https://www.cbm.sc.gov.br/index.php/cidadao/aplicativos"));
+        card("Sem sinal de telefonia? No app oficial CBMSC Cidadão dá para chamar o 193 pela internet (VoIP), escolhendo o município da ocorrência. Aqui no Itapoá Viva, o botão 193 liga direto pelo telefone.");
+
         section("💼 Empregos em Itapoá");
         card("Vagas abertas agora:\n• Prefeitura/Saúde: médico ESF e fonoaudiólogo — inscrições até 03/01/2027\n• Porto Itapoá: auxiliar de operação portuária, mecânico, técnicos e analistas\n• Comércio e serviços locais no Balcão de Empregos do Diário");
         button("💼 Médico ESF e fonoaudiólogo — Itapoá",AZUL,v->open("https://centralnoticiasitapoa.com.br/saude-de-itapoa-abre-vagas-para-medico-esf-e-fonoaudiologo/"));
@@ -84,7 +96,7 @@ public class MainActivity extends Activity {
         button("🚒 Bombeiros — 193",Color.rgb(198,40,40),v->call("193"));
         button("👮 Polícia Militar — 190",Color.rgb(21,101,192),v->call("190"));
         button("🛟 Defesa Civil — 199",Color.rgb(239,108,0),v->call("199"));
-        sub("Informação com responsabilidade e compromisso com a nossa cidade!  •  Itapoá Viva v4.3");
+        sub("Informação com responsabilidade e compromisso com a nossa cidade!  •  Itapoá Viva v4.4");
     }
     int dp(int x){return (int)(x*getResources().getDisplayMetrics().density);}
     void caption(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(11);t.setTextColor(Color.GRAY);
@@ -124,15 +136,29 @@ public class MainActivity extends Activity {
         TextView dd=new TextView(this);dd.setText("Toque para ler no Diário de Itapoá →");
         dd.setTextSize(13);dd.setTextColor(VERDE);dd.setPadding(dp(8),0,dp(8),0);box.addView(dd);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);newsBox.addView(box,lp);}
+    static final String CBMSC_PKG="cbm.sc.gov.br.cbmsccidadao";
+    void openCbmsc(String tab){
+        try{
+            Intent launch=getPackageManager().getLaunchIntentForPackage(CBMSC_PKG);
+            if(launch!=null){
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(launch);
+                if(tab!=null&&!tab.isEmpty())toast("No CBMSC Cidadão, selecione Itapoá e toque em "+tab);
+                return;
+            }
+        }catch(Exception ignored){}
+        toast("Instale o CBMSC Cidadão oficial para ver em tempo real");
+        open("https://play.google.com/store/apps/details?id="+CBMSC_PKG);
+    }
     void open(String u){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)));}catch(Exception e){toast("Não foi possível abrir o link");}}
     void call(String n){startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n)));}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     String fetch(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();
-        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.3 Android");
+        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.4 Android");
         BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));
         StringBuilder sb=new StringBuilder();String l;while((l=r.readLine())!=null)sb.append(l).append('\n');r.close();return sb.toString();}
     Bitmap fetchBitmap(String u){try{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();
-        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.3 Android");
+        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.4 Android");
         InputStream in=c.getInputStream();Bitmap bmp=BitmapFactory.decodeStream(in);in.close();return bmp;
         }catch(Exception e){return null;}}
     void loadWeather(){String cached=prefs.getString("weather",null);if(cached!=null)weather.setText(cached+"\n(cache offline)");
