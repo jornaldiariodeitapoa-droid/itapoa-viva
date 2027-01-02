@@ -18,7 +18,10 @@ import java.util.concurrent.*;
 import java.util.regex.*;
 
 public class MainActivity extends Activity {
-    private LinearLayout root, newsBox; private TextView weather, status;
+    private LinearLayout root, newsBox, updateBox; private TextView weather, status, lastUpdate;
+    private final Handler refreshHandler=new Handler(Looper.getMainLooper());
+    private boolean firstResume=true, refreshingNews=false;
+    private final Runnable autoRefresh=new Runnable(){public void run(){refreshAll();refreshHandler.postDelayed(this,5*60*1000L);}};
     private final ExecutorService ex = Executors.newFixedThreadPool(3);
     private SharedPreferences prefs;
     static final int AZUL=Color.rgb(3,55,84), VERDE=Color.rgb(0,168,150), AREIA=Color.rgb(255,248,225), LARANJA=Color.rgb(255,122,26);
@@ -52,8 +55,10 @@ public class MainActivity extends Activity {
         for(String[] c:chips){Button chip=new Button(this);chip.setText(c[0]);chip.setAllCaps(false);chip.setTextColor(Color.WHITE);chip.setTypeface(null,Typeface.BOLD);chip.setBackground(round(LARANJA,24));chip.setPadding(dp(18),dp(8),dp(18),dp(8));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.rightMargin=dp(8);chip.setOnClickListener(v->open(c[1]));nav.addView(chip,lp);}
         LinearLayout.LayoutParams nlp=new LinearLayout.LayoutParams(-1,-2);nlp.bottomMargin=dp(14);root.addView(navScroll,nlp);
 
-        weather=card("☀️ Tempo em Itapoá\nCarregando…"); loadWeather();
-        button("🔄 Atualizar tempo",VERDE,v->loadWeather());
+        weather=card("☀️ Tempo em Itapoá\nCarregando…");
+        lastUpdate=card("🕒 Última atualização: aguardando…\nAtualiza sozinho ao voltar ao app e a cada 5 minutos, sem baixar o app de novo.");
+        button("🔄 Atualizar agora (tempo e matérias)",VERDE,v->refreshAll());
+        updateBox=new LinearLayout(this);updateBox.setOrientation(LinearLayout.VERTICAL);root.addView(updateBox);
 
         section("💧 Balneabilidade das praias de Itapoá");
         photoCard(R.drawable.guardavidas,"Balneabilidade Itapoá — coleta 28/12/2026",
@@ -83,7 +88,7 @@ public class MainActivity extends Activity {
 
         section("📰 Notícias do Diário de Itapoá");
         newsBox=new LinearLayout(this); newsBox.setOrientation(LinearLayout.VERTICAL); root.addView(newsBox);
-        TextView loading=cardIn(newsBox,"Carregando notícias com foto…"); loadNews(loading);
+        renderCachedNews(); refreshAll();
         button("🌐 Abrir diariodeitapoa.com.br",AZUL,v->open("https://www.diariodeitapoa.com.br/"));
         button("📺 TV Diário de Itapoá no YouTube",Color.rgb(198,40,40),v->open("https://www.youtube.com/channel/UCVdZ1RyfdBMah6_zABzCg_A"));
 
@@ -106,7 +111,7 @@ public class MainActivity extends Activity {
         button("🚒 Bombeiros — 193",Color.rgb(198,40,40),v->call("193"));
         button("👮 Polícia Militar — 190",Color.rgb(21,101,192),v->call("190"));
         button("🛟 Defesa Civil — 199",Color.rgb(239,108,0),v->call("199"));
-        sub("INFORMAÇÃO QUE APROXIMA  •  Itapoá Viva v4.6 • Diário de Itapoá");
+        sub("INFORMAÇÃO QUE APROXIMA  •  Itapoá Viva v4.7 • Diário de Itapoá");
     }
     int dp(int x){return (int)(x*getResources().getDisplayMetrics().density);}
     void caption(String s){TextView t=new TextView(this);t.setText(s);t.setTextSize(11);t.setTextColor(Color.GRAY);
@@ -164,11 +169,11 @@ public class MainActivity extends Activity {
     void call(String n){startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n)));}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     String fetch(String u)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();
-        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.5 Android");
+        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.7 Android");
         BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));
         StringBuilder sb=new StringBuilder();String l;while((l=r.readLine())!=null)sb.append(l).append('\n');r.close();return sb.toString();}
     Bitmap fetchBitmap(String u){try{HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();
-        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.5 Android");
+        c.setConnectTimeout(10000);c.setReadTimeout(15000);c.setRequestProperty("User-Agent","ItapoaViva/4.7 Android");
         InputStream in=c.getInputStream();Bitmap bmp=BitmapFactory.decodeStream(in);in.close();return bmp;
         }catch(Exception e){return null;}}
     void loadWeather(){String cached=prefs.getString("weather",null);if(cached!=null)weather.setText(cached+"\n(cache offline)");
@@ -176,20 +181,29 @@ public class MainActivity extends Activity {
             JSONObject cur=new JSONObject(j).getJSONObject("current");
             String s=String.format(Locale.forLanguageTag("pt-BR"),"☀️ Tempo em Itapoá\n%.1f °C  •  sensação %.1f °C\nUmidade %.0f%%  •  vento %.1f km/h",
               cur.getDouble("temperature_2m"),cur.getDouble("apparent_temperature"),cur.getDouble("relative_humidity_2m"),cur.getDouble("wind_speed_10m"));
-            prefs.edit().putString("weather",s).apply();runOnUiThread(()->weather.setText(s));
+            prefs.edit().putString("weather",s).apply();runOnUiThread(()->weather.setText(s));markUpdated();
         }catch(Exception e){runOnUiThread(()->{if(cached==null)weather.setText("☀️ Tempo em Itapoá\nSem conexão no momento.");});}});}
-    void loadNews(TextView loading){
+    static long newsId(String u){Matcher mm=Pattern.compile("/noticia/(\\d+)").matcher(u);return mm.find()?Long.parseLong(mm.group(1)):0;}
+    void loadNews(){
+        synchronized(this){if(refreshingNews)return;refreshingNews=true;}
         ex.execute(()->{try{String h=fetch("https://www.diariodeitapoa.com.br/");
-            Matcher m=Pattern.compile("href=[\"\']([^\"\']*/noticia/\\d+[^\"\']*)[\"\']").matcher(h);
+            Matcher m=Pattern.compile("href=[\"']([^\"']*/noticia/\\d+[^\"']*)[\"']").matcher(h);
             LinkedHashSet<String> seen=new LinkedHashSet<>();List<String[]> items=new ArrayList<>();
-            while(m.find()&&items.size()<6){String u=m.group(1);
+            while(m.find()&&items.size()<40){String u=m.group(1);
                 if(u.startsWith("/"))u="https://www.diariodeitapoa.com.br"+u;
+                u=u.replace("&amp;","&");
                 if(!seen.add(u))continue;
                 String slug=u.substring(u.lastIndexOf('/')+1).replace(".html","").replaceAll("[?#].*","").replace('-',' '); if(slug.matches("\\d+")) slug="Matéria do Diário de Itapoá";
                 if(slug.length()>0)slug=Character.toUpperCase(slug.charAt(0))+slug.substring(1);
                 items.add(new String[]{slug,u});}
-            if(items.isEmpty()){runOnUiThread(()->loading.setText("Abra o site para as últimas notícias."));return;}
-            runOnUiThread(()->newsBox.removeView(loading));
+            if(items.isEmpty())return;
+            // materia nova entra sozinha: mais nova primeiro (maior ID /noticia/<id>/), sem duplicar
+            items.sort((a,b)->Long.compare(newsId(b[1]),newsId(a[1])));
+            if(items.size()>6)items=new ArrayList<>(items.subList(0,6));
+            org.json.JSONArray cache=new org.json.JSONArray();
+            for(String[] it:items){org.json.JSONObject o=new org.json.JSONObject();o.put("t",it[0]);o.put("u",it[1]);cache.put(o);}
+            prefs.edit().putString("newsCache",cache.toString()).apply();
+            List<Object[]> ready=new ArrayList<>();
             for(String[] it:items){
                 Bitmap bmp=null;
                 try{String page=fetch(it[1]);
@@ -199,10 +213,49 @@ public class MainActivity extends Activity {
                         if(img.startsWith("/"))img="https://www.diariodeitapoa.com.br"+img;
                         bmp=fetchBitmap(img);}
                 }catch(Exception ignored){}
-                final Bitmap fb=bmp;
-                runOnUiThread(()->newsCard(fb,it[0],it[1]));
+                ready.add(new Object[]{bmp,it[0],it[1]});
             }
-        }catch(Exception e){runOnUiThread(()->loading.setText("Sem conexão. Abra o site do Diário."));}});}
+            runOnUiThread(()->{newsBox.removeAllViews();for(Object[] r:ready)newsCard((Bitmap)r[0],(String)r[1],(String)r[2]);});
+            markUpdated();
+        }catch(Exception e){/* offline: mantem cards/cache atuais, sem duplicar */}
+        finally{synchronized(this){refreshingNews=false;}}});}
+    static int[] verParts(String v){v=v.replaceAll("[^0-9.]","");String[] a=v.split("\\.");int[] r=new int[Math.max(2,a.length)];for(int i=0;i<a.length;i++)try{r[i]=Integer.parseInt(a[i]);}catch(Exception e){}return r;}
+    static boolean newer(String latest,String current){int[] a=verParts(latest),b=verParts(current);for(int i=0;i<Math.max(a.length,b.length);i++){int x=i<a.length?a[i]:0,y=i<b.length?b[i]:0;if(x!=y)return x>y;}return false;}
+    void checkUpdate(){ex.execute(()->{try{
+        String j=fetch("https://api.github.com/repos/jornaldiariodeitapoa-droid/itapoa-viva/releases/latest");
+        JSONObject rel=new JSONObject(j);String tag=rel.optString("tag_name","");
+        if(!newer(tag,"4.7")){runOnUiThread(()->{if(updateBox!=null)updateBox.removeAllViews();});return;}
+        String apk=null;org.json.JSONArray assets=rel.optJSONArray("assets");
+        if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject a=assets.getJSONObject(i);String u=a.optString("browser_download_url","");if(u.endsWith(".apk")){apk=u;break;}}
+        final String link=apk!=null?apk:rel.optString("html_url","");
+        runOnUiThread(()->{if(updateBox==null)return;updateBox.removeAllViews();
+            TextView t=new TextView(this);t.setText("🆕 Nova versão disponível: "+tag+"\nToque para baixar e instalar por cima desta (4.7). O Android vai pedir sua confirmação; nada baixa sem você tocar.");
+            t.setTextSize(17);t.setTypeface(null,Typeface.BOLD);t.setTextColor(Color.rgb(20,40,50));
+            t.setPadding(dp(16),dp(14),dp(16),dp(14));t.setBackground(round(Color.rgb(255,243,205),16));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);updateBox.addView(t,lp);
+            Button btn=new Button(this);btn.setText("⬇️ Baixar e instalar "+tag);btn.setAllCaps(false);btn.setTextSize(17);
+            btn.setTextColor(Color.WHITE);btn.setTypeface(null,Typeface.BOLD);btn.setBackground(round(LARANJA,14));
+            btn.setPadding(dp(12),dp(12),dp(12),dp(12));btn.setOnClickListener(v->open(link));
+            LinearLayout.LayoutParams bl=new LinearLayout.LayoutParams(-1,-2);bl.bottomMargin=dp(10);updateBox.addView(btn,bl);});
+    }catch(Exception e){/* sem conexao: sem card, sem travar */}});}
+    protected void onResume(){super.onResume();
+        refreshHandler.removeCallbacks(autoRefresh);
+        refreshHandler.postDelayed(autoRefresh,5*60*1000L);
+        if(firstResume){firstResume=false;}
+        else if(newsBox!=null&&weather!=null){refreshAll();}}
+    protected void onPause(){refreshHandler.removeCallbacks(autoRefresh);super.onPause();}
+    void refreshAll(){if(weather==null||newsBox==null)return;loadWeather();loadNews();checkUpdate();}
+    void markUpdated(){String hora=new java.text.SimpleDateFormat("HH:mm:ss",Locale.forLanguageTag("pt-BR")).format(new Date());
+        prefs.edit().putString("lastUpdate",hora).apply();
+        runOnUiThread(()->{if(lastUpdate!=null)lastUpdate.setText("🕒 Última atualização: "+hora+"\nAtualiza sozinho ao voltar ao app e a cada 5 minutos, sem baixar o app de novo.");});}
+    void renderCachedNews(){String cached=prefs.getString("newsCache",null);
+        String hora=prefs.getString("lastUpdate",null);
+        if(hora!=null&&lastUpdate!=null)lastUpdate.setText("🕒 Última atualização: "+hora+" (cache offline)\nAtualiza sozinho ao voltar ao app e a cada 5 minutos, sem baixar o app de novo.");
+        if(cached==null){cardIn(newsBox,"Carregando notícias com foto…");return;}
+        try{org.json.JSONArray arr=new org.json.JSONArray(cached);
+            for(int i=0;i<arr.length();i++){org.json.JSONObject o=arr.getJSONObject(i);newsCard(null,o.getString("t"),o.getString("u"));}
+            if(arr.length()==0)cardIn(newsBox,"Carregando notícias com foto…");
+        }catch(Exception e){cardIn(newsBox,"Carregando notícias com foto…");}}
     void location(){if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION},1);return;}
         LocationManager lm=(LocationManager)getSystemService(LOCATION_SERVICE);Location best=null;
